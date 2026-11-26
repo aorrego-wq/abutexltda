@@ -11,7 +11,6 @@
      cada clic en un elemento con data-cta se registra como lead/contacto. */
   function track(name){
     if(window.gtag) gtag('event','generate_lead',{cta:name});
-    if(window.fbq) fbq('track','Contact',{cta:name});
   }
   document.addEventListener('click',function(e){
     var a=e.target.closest('a[data-cta]'); if(a) track(a.getAttribute('data-cta'));
@@ -36,6 +35,7 @@
       var t=(f.getAttribute('data-intro')||'Hola Abutex, quiero una cotización.')+'\n\n';
       order.forEach(function(k){ t+=(L[k]||k)+': '+data[k].join(', ')+'\n' });
       track(f.getAttribute('data-cta')||'form');
+      if(window.abxLead) abxLead('cotizacion',f.getAttribute('data-cta')||'form');
       window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank','noopener');
     });
   });
@@ -59,6 +59,7 @@
         document.getElementById('catalogFields').hidden=true;
         var box=document.getElementById('catalogOk'); box.hidden=false;
         track('catalogo-formulario');
+        if(window.abxLead) abxLead('catalogo','catalogo-formulario');
         box.querySelector('a').click();
       }
       // Los datos se envían en segundo plano (keepalive) y la descarga se habilita de inmediato,
