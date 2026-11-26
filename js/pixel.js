@@ -1,20 +1,22 @@
-/* Píxel de Meta de abutex.cl y eventos para remarketing.
-   Un solo píxel para todo el dominio; cada evento lleva el parámetro "categoria"
-   (aseo, hoteleria, bebe o general) y hay eventos propios por línea
-   (ej. ContactoAseo, ContactoHoteleria, ContactoBebe) para armar públicos y
-   conversiones personalizadas por categoría. */
+/* Píxeles de Meta de abutex.cl y eventos para remarketing.
+   Un píxel por línea: cada página de categoría envía sus eventos solo a su píxel;
+   las páginas generales (inicio, empresa, contacto, privacidad) los envían a los tres.
+   Cada evento lleva además el parámetro "categoria" (aseo, hoteleria, bebe o general). */
 (function(){
-  var PIXEL = '';            // ← ID del conjunto de datos "Abutex" (Administrador de eventos)
-  if(!PIXEL) return;
+  var PIXELS = {
+    aseo:      '1881850162946681',   // Abutex Aseo
+    hoteleria: '28911741928525145',  // Abutex Hotelería
+    bebe:      '1791410411970703'    // Abutex Bebe
+  };
 
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', PIXEL);
-  fbq('track', 'PageView');
 
   /* ---------- Contexto de la página ---------- */
   var path = location.pathname.replace(/\.html$/,'').replace(/\/+$/,'') || '/';
   var page = path.split('/').pop() || 'inicio';
   var CAT = {aseo:'aseo', hoteleria:'hoteleria', bebe:'bebe'}[page] || 'general';
+  (CAT === 'general' ? [PIXELS.aseo, PIXELS.hoteleria, PIXELS.bebe] : [PIXELS[CAT]]).forEach(function(id){ fbq('init', id); });
+  fbq('track', 'PageView');
   var NOMBRE = {aseo:'Línea Aseo', hoteleria:'Línea Hotelería', bebe:'Línea Bebé Challatin', general:'Abutex'}[CAT];
   var SUF = {aseo:'Aseo', hoteleria:'Hoteleria', bebe:'Bebe', general:'General'}[CAT];
   var UTM = {};
