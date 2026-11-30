@@ -16,7 +16,18 @@
     var a=e.target.closest('a[data-cta]'); if(a) track(a.getAttribute('data-cta'));
   });
 
-  /* Formularios: arman el mensaje y lo abren en WhatsApp */
+  /* Envío por correo de todos los formularios (FormSubmit):
+     destino aorrego@challatin.cl (activa el formulario), copia a gerencia@challatin.cl y ventas@abutex.cl, en ese orden. */
+  var MAIL_TO='aorrego@challatin.cl', MAIL_CC='gerencia@challatin.cl,ventas@abutex.cl';
+  function sendMail(data){
+    data._cc=MAIL_CC; data._template='table'; data._captcha='false';
+    data['Página']=location.pathname; data['Fecha de envío']=new Date().toLocaleString('es-CL');
+    try{
+      fetch('https://formsubmit.co/ajax/'+MAIL_TO,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)}).catch(function(){});
+    }catch(err){}
+  }
+
+  /* Formularios: arman el mensaje y lo abren en WhatsApp (y envían copia por correo) */
   var L={nombre:'Nombre',empresa:'Empresa',telefono:'Teléfono',email:'Correo',comuna:'Comuna / ciudad',linea:'Línea',tipo:'Tipo de cliente',cantidad:'Cantidad',producto:'Productos',personalizacion:'Personalización',mensaje:'Comentarios'};
   [].forEach.call(document.querySelectorAll('form.wa-form'),function(f){
     f.addEventListener('submit',function(e){
@@ -26,7 +37,7 @@
       if(!ok) return;
       var data={},order=[];
       [].forEach.call(f.elements,function(el){
-        if(!el.name||el.type==='submit') return;
+        if(!el.name||el.type==='submit'||el.name==='_honey'||el.name==='consentimiento') return;
         if((el.type==='checkbox'||el.type==='radio')&&!el.checked) return;
         var v=(el.value||'').trim(); if(!v) return;
         if(!(el.name in data)){data[el.name]=[];order.push(el.name)}
@@ -34,12 +45,18 @@
       });
       var t=(f.getAttribute('data-intro')||'Hola Abutex, quiero una cotización.')+'\n\n';
       order.forEach(function(k){ t+=(L[k]||k)+': '+data[k].join(', ')+'\n' });
+      var mail={_subject:'Cotización web Abutex: '+((data.empresa||data.nombre||[''])[0]),_honey:(f._honey&&f._honey.value)||''};
+      if(data.email) mail._replyto=data.email[0];
+      order.forEach(function(k){ mail[L[k]||k]=data[k].join(', ') });
+      mail['Formulario']=f.getAttribute('data-cta')||'form';
+      mail['Acepta recibir publicidad']=(f.consentimiento&&f.consentimiento.checked)?'Sí':'No';
+      sendMail(mail);
       track(f.getAttribute('data-cta')||'form');
       if(window.abxLead) abxLead('cotizacion',f.getAttribute('data-cta')||'form');
       window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank','noopener');
     });
   });
-  /* Catálogo Challatin: envía los datos por correo (FormSubmit) a ventas@abutex.cl (reenvía a gerencia) y habilita la descarga */
+  /* Catálogo Challatin: envía los datos por correo (sendMail) y habilita la descarga */
   var cf=document.getElementById('catalogForm');
   if(cf){
     cf.addEventListener('submit',function(e){
@@ -51,10 +68,11 @@
       });
       if(!ok) return;
       var btn=cf.querySelector('button[type=submit]'); btn.disabled=true;
-      var data={_subject:'Descarga catálogo Challatin: '+cf.empresa.value.trim(),_template:'table',_captcha:'false',_replyto:cf.email.value.trim(),_honey:cf._honey.value};
+      var data={_subject:'Descarga catálogo Challatin: '+cf.empresa.value.trim(),_replyto:cf.email.value.trim(),_honey:cf._honey.value};
       ['nombre','empresa','email','telefono','tipo','comuna'].forEach(function(k){data[L[k]||k]=cf[k].value.trim()});
       data['Acepta recibir publicidad']=cf.consentimiento.checked?'Sí':'No';
-      data['Fecha de envío']=new Date().toLocaleString('es-CL');
+      // Los datos se envían en segundo plano (keepalive) y la descarga se habilita de inmediato.
+      sendMail(data);
       function done(){
         document.getElementById('catalogFields').hidden=true;
         var box=document.getElementById('catalogOk'); box.hidden=false;
@@ -62,11 +80,6 @@
         if(window.abxLead) abxLead('catalogo','catalogo-formulario');
         box.querySelector('a').click();
       }
-      // Los datos se envían en segundo plano (keepalive) y la descarga se habilita de inmediato,
-      // así el formulario no queda esperando si FormSubmit tarda en responder.
-      try{
-        fetch('https://formsubmit.co/ajax/ventas@abutex.cl',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)}).catch(function(){});
-      }catch(err){}
       done();
     });
   }
