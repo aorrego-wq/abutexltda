@@ -39,7 +39,7 @@
       window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank','noopener');
     });
   });
-  /* Catálogo Challatin: envía los datos por correo (FormSubmit) a aorrego@ con copia a gerencia@ y habilita la descarga */
+  /* Catálogo Challatin: envía los datos por correo (FormSubmit) a ventas@abutex.cl (reenvía a gerencia) y habilita la descarga */
   var cf=document.getElementById('catalogForm');
   if(cf){
     cf.addEventListener('submit',function(e){
@@ -51,7 +51,7 @@
       });
       if(!ok) return;
       var btn=cf.querySelector('button[type=submit]'); btn.disabled=true;
-      var data={_subject:'Descarga catálogo Challatin: '+cf.empresa.value.trim(),_cc:'gerencia@challatin.cl',_template:'table',_captcha:'false',_replyto:cf.email.value.trim(),_honey:cf._honey.value};
+      var data={_subject:'Descarga catálogo Challatin: '+cf.empresa.value.trim(),_template:'table',_captcha:'false',_replyto:cf.email.value.trim(),_honey:cf._honey.value};
       ['nombre','empresa','email','telefono','tipo','comuna'].forEach(function(k){data[L[k]||k]=cf[k].value.trim()});
       data['Acepta recibir publicidad']=cf.consentimiento.checked?'Sí':'No';
       data['Fecha de envío']=new Date().toLocaleString('es-CL');
@@ -65,7 +65,7 @@
       // Los datos se envían en segundo plano (keepalive) y la descarga se habilita de inmediato,
       // así el formulario no queda esperando si FormSubmit tarda en responder.
       try{
-        fetch('https://formsubmit.co/ajax/aorrego@challatin.cl',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)}).catch(function(){});
+        fetch('https://formsubmit.co/ajax/ventas@abutex.cl',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)}).catch(function(){});
       }catch(err){}
       done();
     });
