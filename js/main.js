@@ -16,6 +16,23 @@
     var a=e.target.closest('a[data-cta]'); if(a) track(a.getAttribute('data-cta'));
   });
 
+
+/* Copia de cada lead a la planilla de Google (tablero mkt.*). Vacío = desactivado. */
+var LEADS_URL='';
+function leadCopy(o){
+  if(!LEADS_URL) return;
+  try{
+    o.pagina=location.pathname; o.referrer=(document.referrer||'').slice(0,300);
+    o.dispositivo=/Mobi|Android|iPhone/i.test(navigator.userAgent)?'movil':'escritorio';
+    var qs=new URLSearchParams(location.search);
+    ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){
+      var v=qs.get(k); try{ v=v||sessionStorage.getItem('lead_'+k); if(qs.get(k)) sessionStorage.setItem('lead_'+k,qs.get(k)); }catch(e){}
+      if(v && !o[k]) o[k]=v;
+    });
+    fetch(LEADS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).catch(function(){});
+  }catch(e){}
+}
+
   /* Envío por correo de todos los formularios (FormSubmit):
      destino aorrego@challatin.cl (activa el formulario), copia a gerencia@challatin.cl y ventas@abutex.cl, en ese orden. */
   var MAIL_TO='aorrego@challatin.cl', MAIL_CC='gerencia@challatin.cl,ventas@abutex.cl';
@@ -51,6 +68,11 @@
       mail['Formulario']=f.getAttribute('data-cta')||'form';
       mail['Acepta recibir publicidad']=(f.consentimiento&&f.consentimiento.checked)?'Sí':'No';
       sendMail(mail);
+      var one=function(k){return (data[k]||[]).join(', ')}, utm={};try{utm=JSON.parse(sessionStorage.getItem('abx_utm')||'{}')}catch(e){}
+      leadCopy({sitio:'abutex',formulario:f.getAttribute('data-cta')||'form',nombre:one('nombre'),empresa:one('empresa'),email:one('email'),telefono:one('telefono'),
+        proyecto_o_linea:one('linea')||(location.pathname.replace(/\/|\.html/g,'')||'inicio'),tipo_cliente:one('tipo'),cantidad:one('cantidad'),productos:one('producto')+(one('personalizacion')?' | '+one('personalizacion'):''),
+        comuna:one('comuna'),mensaje:one('mensaje'),acepta_publicidad:mail['Acepta recibir publicidad'],_honey:mail._honey,
+        utm_source:utm.utm_source,utm_medium:utm.utm_medium,utm_campaign:utm.utm_campaign,utm_content:utm.utm_content});
       track(f.getAttribute('data-cta')||'form');
       if(window.abxLead) abxLead('cotizacion',f.getAttribute('data-cta')||'form');
       window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(t),'_blank','noopener');
@@ -73,6 +95,10 @@
       data['Acepta recibir publicidad']=cf.consentimiento.checked?'Sí':'No';
       // Los datos se envían en segundo plano (keepalive) y la descarga se habilita de inmediato.
       sendMail(data);
+      var utm2={};try{utm2=JSON.parse(sessionStorage.getItem('abx_utm')||'{}')}catch(e){}
+      leadCopy({sitio:'abutex',formulario:'catalogo-challatin',nombre:cf.nombre.value.trim(),empresa:cf.empresa.value.trim(),email:cf.email.value.trim(),telefono:cf.telefono.value.trim(),
+        proyecto_o_linea:'bebe',tipo_cliente:cf.tipo.value.trim(),comuna:cf.comuna.value.trim(),acepta_publicidad:cf.consentimiento.checked?'Sí':'No',_honey:cf._honey.value,
+        utm_source:utm2.utm_source,utm_medium:utm2.utm_medium,utm_campaign:utm2.utm_campaign,utm_content:utm2.utm_content});
       function done(){
         document.getElementById('catalogFields').hidden=true;
         var box=document.getElementById('catalogOk'); box.hidden=false;
