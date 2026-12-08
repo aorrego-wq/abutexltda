@@ -9,6 +9,15 @@
     bebe:      '1791410411970703'    // Abutex Bebe
   };
 
+  /* Google Analytics 4 (propiedad https://www.abutex.cl/ · G-D39DF420R5) */
+  var GA4 = 'G-D39DF420R5';
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function(){ dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA4);
+  (function(){ var g=document.createElement('script'); g.async=true; g.src='https://www.googletagmanager.com/gtag/js?id='+GA4; document.head.appendChild(g); })();
+  // Nombre en GA4 de los eventos estándar de Meta; el resto se envía en snake_case (ClicWhatsApp -> clic_whatsapp)
+  var GA_STD = {Lead:'generate_lead', Contact:'contact', ViewContent:'view_item', Search:'search', CompleteRegistration:'sign_up'};
+
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 
   /* ---------- Contexto de la página ---------- */
@@ -38,6 +47,7 @@
     var p = base(extra);
     try{ fbq(STD[ev]?'track':'trackCustom', ev, p, {eventID: ev+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)}); }catch(e){}
     try{ (window.dataLayer=window.dataLayer||[]).push({event:'abx_'+ev, abx:p}); }catch(e){}
+    try{ if(ev!=='PageView') gtag('event', GA_STD[ev] || ev.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase(), {categoria:p.categoria, pagina:p.pagina, producto:p.producto, cta:p.cta, utm_campaign:p.utm_campaign}); }catch(e){}
   }
   var fired = {};
   function px1(ev, extra){ if(fired[ev]) return; fired[ev]=1; px(ev, extra); }
